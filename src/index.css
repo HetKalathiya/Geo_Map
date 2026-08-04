@@ -1,0 +1,39 @@
+@import "tailwindcss";
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600;700&display=swap');
+@config "../tailwind.config.js";
+
+@layer base {
+  body {
+    @apply bg-dark-900 text-brand-text antialiased overflow-hidden selection:bg-brand-primary/30 selection:text-white font-sans;
+    background: linear-gradient(135deg, #0B1E2D 0%, #0F283C 50%, #071725 100%);
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply bg-dark-700 rounded-full;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-brand-primary/50;
+  }
+}
+
+.glass-panel {
+  @apply bg-[#0B1E2D]/40 backdrop-blur-xl border border-white/10 shadow-[0_8px_32px_0_rgba(0,0,0,0.37)] rounded-[20px];
+}
+
+.btn-primary {
+  @apply bg-gradient-to-r from-brand-primary to-brand-secondary text-[#0B1E2D] font-bold rounded-lg px-6 py-3 transition-all duration-300 hover:shadow-[0_0_15px_rgba(0,207,255,0.5)] hover:scale-105;
+}
+
+.btn-secondary {
+  @apply bg-white/10 text-brand-text border border-white/20 font-semibold rounded-lg px-6 py-3 transition-all duration-300 hover:bg-white/20 hover:border-white/30;
+}

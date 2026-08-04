@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SatDetect - Access Portal</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --bg-deep-teal: #0a1628;
+            --bg-midnight: #0d1f3c;
+            --bg-dark-emerald: #0a2a1e;
+            --cyan-glow: #00d4ff;
+            --electric-blue: #2563eb;
+            --emerald-cyan: #10b981;
+            --glass-bg: rgba(255, 255, 255, 0.04);
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background-color: var(--bg-midnight);
+            color: #ffffff;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        h1, h2, h3, h4, h5, h6, .orbitron {
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        /* Animated Mesh Gradient Background */
+        .bg-mesh {
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at 50% 50%, var(--bg-deep-teal), var(--bg-midnight), var(--bg-dark-emerald));
+            background-size: 400% 400%;
+            animation: gradient-shift 15s ease infinite alternate;
+            z-index: -3;
+        }
+
+        @keyframes gradient-shift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Scanline Overlay */
+        .scanlines {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                to bottom,
+                rgba(255, 255, 255, 0),
+                rgba(255, 255, 255, 0) 50%,
+                rgba(0, 0, 0, 0.1) 50%,
+                rgba(0, 0, 0, 0.1)
+            );
+            background-size: 100% 4px;
+            z-index: -1;
+            pointer-events: none;
+            opacity: 0.4;
+        }
+
+        /* Canvas Particle Background */
+        #particle-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -2;
+        }
+
+        /* Glassmorphism Card Container */
+        .auth-container {
+            position: relative;
+            width: 100%;
+            max-width: 420px;
+            perspective: 1000px;
+            z-index: 10;
+            padding: 20px;
+        }
+
+        .auth-card-flipper {
+            position: relative;
+            width: 100%;
+            height: 620px;
+            transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform-style: preserve-3d;
+            animation: card-enter 1s ease-out forwards;
+            opacity: 0;
+            transform: translateY(30px);
+        }
+
+        .auth-container.show-register .auth-card-flipper {
+            transform: rotateY(180deg);
+        }
+
+        @keyframes card-enter {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .auth-card {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 40px 30px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Rainbow top border */
+        .auth-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #3b82f6, #06b6d4, #10b981, #eab308, #ef4444);
+            border-top-left-radius: 16px;
+            border-top-right-radius: 16px;
+        }
+
+        /* Glowing Dots */
+        .dot {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: var(--cyan-glow);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--cyan-glow);
+        }
+        .dot.tl { top: 12px; left: 12px; }
+        .dot.tr { top: 12px; right: 12px; }
+        .dot.bl { bottom: 12px; left: 12px; }
+        .dot.br { bottom: 12px; right: 12px; }
+
+        .auth-card-register {
+            transform: rotateY(180deg);
+        }
+
+        /* Logo Area */
+        .logo-container {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 24px;
+        }
+
+        .logo-box {
+            width: 64px;
+            height: 64px;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 16px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.2);
+            animation: pulse-halo 3s infinite alternate;
+        }
+
+        @keyframes pulse-halo {
+            0% { box-shadow: 0 0 15px rgba(16, 185, 129, 0.1); border-color: rgba(16, 185, 129, 0.2); }
+            100% { box-shadow: 0 0 30px rgba(0, 212, 255, 0.4); border-color: rgba(0, 212, 255, 0.5); }
+        }
+
+        .logo-box svg {
+            color: var(--emerald-cyan);
+            animation: pulse-icon 3s infinite alternate;
+        }
+
+        @keyframes pulse-icon {
+            0% { color: #10b981; filter: drop-shadow(0 0 2px #10b981); }
+            100% { color: #00d4ff; filter: drop-shadow(0 0 8px #00d4ff); }
+        }
+
+        .title {
+            text-align: center;
+            font-size: 26px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            letter-spacing: 1px;
+            color: #ffffff;
+            text-shadow: 0 0 10px rgba(255,255,255,0.3);
+        }
+
+        .subtitle {
+            text-align: center;
+            font-size: 15px;
+            color: #94a3b8;
+            margin-bottom: 36px;
+            line-height: 1.4;
+        }
+
+        /* Input Fields */
+        .form-group {
+            position: relative;
+            margin-bottom: 24px;
+        }
+
+        .input-icon {
+            position: absolute;
+            top: 50%;
+            left: 14px;
+            transform: translateY(-50%);
+            color: #64748b;
+            transition: color 0.3s;
+            pointer-events: none;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .form-control {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 14px 14px 14px 44px;
+            color: #ffffff;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 16px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        .form-control::placeholder {
+            color: transparent; /* Used for floating label trick */
+        }
+
+        .form-control:focus {
+            background: rgba(0, 0, 0, 0.5);
+            border-color: var(--cyan-glow);
+            box-shadow: 0 0 0 2px rgba(0, 212, 255, 0.3), inset 0 0 10px rgba(0, 212, 255, 0.1);
+        }
+
+        .form-control:focus + .input-icon {
+            color: var(--cyan-glow);
+        }
+
+        .floating-label {
+            position: absolute;
+            left: 44px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #64748b;
+            font-size: 16px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            pointer-events: none;
+        }
+
+        .form-control:focus ~ .floating-label,
+        .form-control:not(:placeholder-shown) ~ .floating-label {
+            top: -10px;
+            left: 10px;
+            font-size: 12px;
+            background: rgba(13, 31, 60, 0.9);
+            box-shadow: 0 0 5px rgba(0,0,0,0.5);
+            backdrop-filter: blur(4px);
+            padding: 2px 8px;
+            color: var(--cyan-glow);
+            border-radius: 4px;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        /* Options row (Remember me / Forgot password) */
+        .options-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 28px;
+            font-size: 14px;
+            font-weight: 500;
+            margin-top: -8px;
+        }
+
+        .remember-me {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            color: #cbd5e1;
+        }
+
+        .remember-me input {
+            display: none;
+        }
+
+        .checkbox-custom {
+            width: 16px;
+            height: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 4px;
+            margin-right: 8px;
+            position: relative;
+            background: rgba(0,0,0,0.3);
+            transition: all 0.2s;
+        }
+
+        .remember-me input:checked + .checkbox-custom {
+            background: var(--cyan-glow);
+            border-color: var(--cyan-glow);
+            box-shadow: 0 0 8px var(--cyan-glow);
+        }
+
+        .remember-me input:checked + .checkbox-custom::after {
+            content: '';
+            position: absolute;
+            left: 5px;
+            top: 2px;
+            width: 4px;
+            height: 8px;
+            border: solid #000;
+            border-width: 0 2px 2px 0;
+            transform: rotate(45deg);
+        }
+
+        .forgot-link, .switch-link {
+            color: var(--cyan-glow);
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+
+        .forgot-link:hover, .switch-link:hover {
+            color: #ffffff;
+            text-shadow: 0 0 8px var(--cyan-glow);
+        }
+
+        /* Buttons */
+        .btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 16px;
+            font-weight: 700;
+            color: #ffffff;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(
+                to right,
+                rgba(255,255,255,0) 0%,
+                rgba(255,255,255,0.3) 50%,
+                rgba(255,255,255,0) 100%
+            );
+            transform: rotate(30deg) translateY(-50%) translateX(-100%);
+            transition: all 0.6s;
+        }
+
+        .btn:hover::after {
+            transform: rotate(30deg) translateY(-50%) translateX(100%);
+        }
+
+        .btn-login {
+            background: linear-gradient(135deg, #10b981, #06b6d4);
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4);
+            margin-top: 8px;
+        }
+
+        .btn-login:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(16, 185, 129, 0.6);
+        }
+
+        .btn-register {
+            background: linear-gradient(135deg, #2563eb, #00d4ff);
+            box-shadow: 0 4px 15px rgba(37, 99, 235, 0.4);
+            margin-top: 12px;
+        }
+
+        .btn-register:hover {
+            transform: scale(1.02);
+            box-shadow: 0 8px 25px rgba(0, 212, 255, 0.6);
+        }
+
+        .footer-text {
+            margin-top: 32px;
+            text-align: center;
+            font-size: 15px;
+            color: #94a3b8;
+            font-weight: 500;
+        }
+
+        .switch-link {
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        /* Staggered form animations */
+        .auth-card .form-group, .auth-card .btn, .auth-card .options-row, .auth-card .footer-text {
+            opacity: 0;
+            transform: translateY(15px);
+            transition: opacity 0.4s ease, transform 0.4s ease;
+        }
+
+        .auth-card.active .form-group:nth-child(1) { transition-delay: 0.1s; opacity: 1; transform: translateY(0); }
+        .auth-card.active .form-group:nth-child(2) { transition-delay: 0.2s; opacity: 1; transform: translateY(0); }
+        .auth-card.active .form-group:nth-child(3) { transition-delay: 0.3s; opacity: 1; transform: translateY(0); }
+        .auth-card.active .options-row { transition-delay: 0.4s; opacity: 1; transform: translateY(0); }
+        .auth-card.active .btn { transition-delay: 0.5s; opacity: 1; transform: translateY(0); }
+        .auth-card.active .footer-text { transition-delay: 0.6s; opacity: 1; transform: translateY(0); }
+
+    </style>
+</head>
+<body>
+
+    <!-- Background Layers -->
+    <div class="bg-mesh"></div>
+    <canvas id="particle-canvas"></canvas>
+    <div class="scanlines"></div>
+
+    <div class="auth-container" id="auth-container">
+        <div class="auth-card-flipper">
+            <!-- LOGIN CARD -->
+            <div class="auth-card auth-card-login active" id="login-card">
+                <div class="dot tl"></div><div class="dot tr"></div><div class="dot bl"></div><div class="dot br"></div>
+                
+                <div class="logo-container">
+                    <div class="logo-box">
+                        <i data-lucide="satellite" width="32" height="32"></i>
+                    </div>
+                </div>
+
+                <h2 class="title orbitron">Welcome Back</h2>
+                <p class="subtitle">Sign in to your account to access geospatial intelligence</p>
+
+                <div class="form-container">
+                    <div class="form-group">
+                        <input type="email" class="form-control" id="login-email" placeholder="Email" autocomplete="off">
+                        <div class="input-icon"><i data-lucide="mail" width="18" height="18"></i></div>
+                        <label for="login-email" class="floating-label">Email</label>
+                    </div>
+
+                    <div class="form-group">
+                        <input type="password" class="form-control" id="login-password" placeholder="Password" autocomplete="off">
+                        <div class="input-icon"><i data-lucide="lock" width="18" height="18"></i></div>
+                        <label for="login-password" class="floating-label">Password</label>
+                    </div>
+
+                    <div class="options-row">
+                        <label class="remember-me">
+                            <input type="checkbox">
+                            <span class="checkbox-custom"></span>
+                            Remember me
+                        </label>
+                        <a href="#" class="forgot-link">Forgot password?</a>
+                    </div>
+
+                    <button class="btn btn-login">
+                        Sign In <i data-lucide="arrow-right" width="20" height="20"></i>
+                    </button>
+
+                    <div class="footer-text">
+                        Don't have an account? <span class="switch-link" onclick="toggleAuth('register')">Request Access</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- REGISTRATION CARD -->
+            <div class="auth-card auth-card-register">
+                <div class="dot tl"></div><div class="dot tr"></div><div class="dot bl"></div><div class="dot br"></div>
+                
+                <div class="logo-container">
+                    <div class="logo-box">
+                        <i data-lucide="satellite" width="32" height="32"></i>
+                    </div>
+                </div>
+
+                <h2 class="title orbitron">Request Access</h2>
+                <p class="subtitle">Join the SatDetect platform to analyze geospatial anomalies</p>
+
+                <div class="form-container">
+                    <div class="form-group">
+                        <input type="text" class="form-control" id="reg-name" placeholder="Full Name" autocomplete="off">
+                        <div class="input-icon"><i data-lucide="user" width="18" height="18"></i></div>
+                        <label for="reg-name" class="floating-label">Full Name</label>
+                    </div>
+
+                    <div class="form-group">
+                        <input type="email" class="form-control" id="reg-email" placeholder="Work Email" autocomplete="off">
+                        <div class="input-icon"><i data-lucide="mail" width="18" height="18"></i></div>
+                        <label for="reg-email" class="floating-label">Work Email</label>
+                    </div>
+
+                    <div class="form-group">
+                        <input type="password" class="form-control" id="reg-password" placeholder="Password" autocomplete="off">
+                        <div class="input-icon"><i data-lucide="shield-check" width="18" height="18"></i></div>
+                        <label for="reg-password" class="floating-label">Password</label>
+                    </div>
+
+                    <button class="btn btn-register">
+                        <i data-lucide="shield" width="20" height="20"></i> Create Account
+                    </button>
+
+                    <div class="footer-text">
+                        Already have access? <span class="switch-link" onclick="toggleAuth('login')">Sign In</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script>
+        // Initialize Icons
+        lucide.createIcons();
+
+        // Toggle Auth Cards
+        function toggleAuth(type) {
+            const container = document.getElementById('auth-container');
+            const loginCard = document.querySelector('.auth-card-login');
+            const regCard = document.querySelector('.auth-card-register');
+            
+            if (type === 'register') {
+                container.classList.add('show-register');
+                setTimeout(() => {
+                    loginCard.classList.remove('active');
+                    regCard.classList.add('active');
+                }, 400); // Trigger animation after flip starts
+            } else {
+                container.classList.remove('show-register');
+                setTimeout(() => {
+                    regCard.classList.remove('active');
+                    loginCard.classList.add('active');
+                }, 400); // Trigger animation after flip starts
+            }
+        }
+
+        // Particle Animation Canvas
+        const canvas = document.getElementById('particle-canvas');
+        const ctx = canvas.getContext('2d');
+        
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        let particlesArray;
+
+        window.addEventListener('resize', function() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            initParticles();
+        });
+
+        class Particle {
+            constructor(x, y, directionX, directionY, size, color) {
+                this.x = x;
+                this.y = y;
+                this.directionX = directionX;
+                this.directionY = directionY;
+                this.size = size;
+                this.color = color;
+                this.baseOpacity = Math.random() * 0.5 + 0.1;
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2, false);
+                ctx.fillStyle = `rgba(0, 212, 255, ${this.baseOpacity})`;
+                ctx.fill();
+            }
+
+            update() {
+                if (this.x > canvas.width || this.x < 0) {
+                    this.directionX = -this.directionX;
+                }
+                if (this.y > canvas.height || this.y < 0) {
+                    this.directionY = -this.directionY;
+                }
+
+                // Simple orbit effect around center
+                const dx = canvas.width / 2 - this.x;
+                const dy = canvas.height / 2 - this.y;
+                const dist = Math.sqrt(dx*dx + dy*dy);
+                
+                // Add slight drift
+                this.x += this.directionX + (Math.random() * 0.2 - 0.1);
+                this.y += this.directionY + (Math.random() * 0.2 - 0.1);
+                this.draw();
+            }
+        }
+
+        function initParticles() {
+            particlesArray = [];
+            let numberOfParticles = (canvas.height * canvas.width) / 9000;
+            
+            for (let i = 0; i < numberOfParticles; i++) {
+                let size = (Math.random() * 2) + 0.5;
+                let x = (Math.random() * ((innerWidth - size * 2) - (size * 2)) + size * 2);
+                let y = (Math.random() * ((innerHeight - size * 2) - (size * 2)) + size * 2);
+                let directionX = (Math.random() * 0.5) - 0.25;
+                let directionY = (Math.random() * 0.5) - 0.25;
+                let color = '#00d4ff';
+                
+                particlesArray.push(new Particle(x, y, directionX, directionY, size, color));
+            }
+        }
+
+        function animateParticles() {
+            requestAnimationFrame(animateParticles);
+            ctx.clearRect(0, 0, innerWidth, innerHeight);
+            
+            for (let i = 0; i < particlesArray.length; i++) {
+                particlesArray[i].update();
+            }
+        }
+
+        initParticles();
+        animateParticles();
+    </script>
+</body>
+</html>
